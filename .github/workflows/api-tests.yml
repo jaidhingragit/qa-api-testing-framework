@@ -1,0 +1,43 @@
+name: API Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api-tests:
+    name: Run Postman Collection via Newman
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman and HTML reporter
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Create reports directory
+        run: mkdir -p docs/reports
+
+      - name: Run API tests
+        run: |
+          newman run postman/reqres-collection.json \
+            --environment postman/reqres-environment.json \
+            --reporters htmlextra,cli \
+            --reporter-htmlextra-export docs/reports/test-report.html \
+            --reporter-htmlextra-title "Reqres API Test Report"
+
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-test-report
+          path: docs/reports/test-report.html
+          retention-days: 30
